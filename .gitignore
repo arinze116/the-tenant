@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.env
+data/ledger.json
+data/state.json
+data/briefs.json
+data/memory.json

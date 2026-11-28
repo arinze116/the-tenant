@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Tenant: an agent that pays its own rent</title>
+<meta name="description" content="An agent that lives on a Fly Sprite and pays rent by finding me money.">
+<style>
+:root{--bg:#0d0f14;--card:#161a22;--line:#262c38;--ink:#eef1f6;--mut:#9aa6b5;--gold:#fcb524;--red:#ff5a5a;--grn:#3ddc84;--vio:#8b7cf6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:960px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+h1{font-size:30px;margin:0;letter-spacing:-.02em}h1 .key{color:var(--gold)}
+.tag{color:var(--mut);margin:4px 0 0;max-width:560px}
+.pill{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);padding:7px 13px;border-radius:999px;font-weight:600;text-transform:capitalize}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mut)}
+.pill.awake .dot{background:var(--gold)}.pill.working .dot{background:var(--vio)}.pill.sleeping .dot{background:var(--grn)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:18px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h3{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--mut)}
+.big{font-size:27px;font-weight:750;letter-spacing:-.01em}.sub{color:var(--mut);font-size:13px}
+.meter{height:10px;background:#222836;border-radius:99px;overflow:hidden;margin-top:10px}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--grn));width:0%}
+button{background:var(--gold);color:#191203;border:0;border-radius:10px;padding:11px 18px;font-weight:700;cursor:pointer;font-size:15px}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.55;cursor:wait}
+.find{border-top:1px solid var(--line);padding:13px 2px}.find:first-of-type{border-top:0}
+.find a{color:var(--ink);font-weight:650;text-decoration:none}.find a:hover{text-decoration:underline}
+.score{float:right;background:#222836;border-radius:8px;padding:2px 9px;font-weight:700;color:var(--gold)}
+.reasons{color:var(--mut);font-size:13px;margin-top:2px}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;max-width:480px;width:92vw;padding:22px}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+textarea{width:100%;background:#0d0f14;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:90px;font:inherit}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.err{color:var(--red)}footer{color:var(--mut);font-size:13px;margin-top:22px}
+@media(max-width:480px){h1{font-size:24px}.big{font-size:23px}}
+</style></head><body><div class="wrap">
+<header><div><h1>The <span class="key">Tenant</span></h1>
+<p class="tag">An agent that lives on a Fly Sprite and pays rent by finding me money. It wakes, checks what its computer costs, hunts hackathons and bounties, remembers every lesson in Pinecone, files one ranked brief, and sleeps.</p></div>
+<span class="pill sleeping" id="pill"><span class="dot"></span><span id="status">sleeping</span></span></header>
+
+<section class="grid" aria-label="Rent ledger">
+<div class="card"><h3>Rent accrued</h3><div class="big" id="rent">$0.00</div><div class="sub">Sprite on Fly's Free plan, $5/mo allowance</div></div>
+<div class="card"><h3>Value found</h3><div class="big" id="value">$0</div><div class="sub">Cash prize pools of eligible finds in the latest brief</div></div>
+<div class="card"><h3>Rent status</h3><div class="big" id="covered">…</div><div class="meter"><i id="meter"></i></div><div class="sub" id="cycles"></div></div>
+<div class="card"><h3>Memory &amp; hunt</h3><div class="big" style="font-size:19px" id="modes">…</div><div class="sub">Connectors keep every API key off this computer</div></div>
+</section>
+
+<div class="row"><button id="run">Wake the Tenant: run a cycle</button>
+<button class="ghost" id="teachBtn">Teach a correction</button>
+<span class="sub" id="msg" role="status"></span></div>
+
+<section class="card" style="margin-top:16px"><h3 style="margin-bottom:4px">Latest ranked brief</h3>
+<div id="briefMeta" class="sub">No brief filed yet. Wake the Tenant.</div><div id="finds"></div></section>
+
+<dialog id="teach"><form method="dialog"><h2 style="margin-top:0">Teach a correction</h2>
+<p class="sub">Stored in the Tenant's memory and applied to every future ranking. Example: "Never rank Pico Space Program: it is not open to Nigeria."</p>
+<textarea id="teachText" maxlength="500" placeholder="Type the correction…"></textarea>
+<div class="row" style="margin-top:12px"><button type="button" id="teachSave">Save correction</button>
+<button type="button" class="ghost" id="teachClose">Cancel</button><span class="sub" id="teachMsg"></span></div></form></dialog>
+
+<footer>Built for Fly.io Hacksgiving 2026 · Runs on a Sprite · Apify + Pinecone via Sprites connectors · Built with Muse</footer>
+</div><script>
+const $=id=>document.getElementById(id);
+async function load(){try{const d=await(await fetch('/api/state')).json();
+ const L=d.ledger,s=d.state;$('status').textContent=s.status||'sleeping';
+ $('pill').className='pill '+(s.status||'sleeping');
+ $('rent').textContent='$'+Number(L.accrued_rent_usd||0).toFixed(2);
+ $('value').textContent='$'+Number(L.value_found_usd||0).toLocaleString();
+ $('covered').textContent=L.value_found_usd>=L.accrued_rent_usd?'Rent covered':'Rent due';
+ $('covered').style.color=L.value_found_usd>=L.accrued_rent_usd?'var(--grn)':'var(--red)';
+ $('meter').style.width=(L.value_found_usd>0?Math.min(100,100*L.value_found_usd/Math.max(L.accrued_rent_usd,1)):0)+'%';
+ $('cycles').textContent=(L.cycles||0)+' work cycles since '+new Date(L.born).toLocaleDateString();
+ $('modes').textContent=(s.memory_mode||'local memory')+' · '+(s.hunt_source||'no hunt yet');
+ const b=(d.briefs||[])[0];
+ if(b){$('briefMeta').textContent='Filed '+new Date(b.filed_at).toLocaleString()+' · source: '+b.source+' · memory: '+b.memory;
+  $('finds').innerHTML=b.finds.map(f=>'<div class="find"><span class="score">'+f.score+'</span><a href="'+f.url+'" target="_blank" rel="noopener">'+f.title+'</a><div class="reasons">$'+Number(f.prize_usd).toLocaleString()+' prize · '+(f.time_left||'')+' · '+f.reasons.join(' · ')+'</div></div>').join('')||'<p class="sub">No eligible finds this cycle.</p>';}
+}catch(e){$('msg').textContent='Could not load state.';$('msg').className='err'}}
+$('run').onclick=async()=>{$('run').disabled=true;$('msg').textContent='Tenant is awake and working…';
+ try{const r=await fetch('/api/run',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||'run failed');
+  $('msg').textContent='Brief filed: '+d.finds.length+' finds. Tenant is back to sleep.';await load();}
+ catch(e){$('msg').textContent='Cycle failed: '+e.message;$('msg').className='err'}
+ $('run').disabled=false};
+const dlg=$('teach');$('teachBtn').onclick=()=>dlg.showModal();$('teachClose').onclick=()=>dlg.close();
+$('teachSave').onclick=async()=>{const t=$('teachText').value.trim();if(!t){$('teachMsg').textContent='Write a correction first.';return}
+ const r=await fetch('/api/teach',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:t})});
+ const d=await r.json();$('teachMsg').textContent=r.ok?('Saved to '+d.memory+'.'):(d.error||'Failed');if(r.ok)setTimeout(()=>dlg.close(),700)};
+load();
+</script></body></html>
