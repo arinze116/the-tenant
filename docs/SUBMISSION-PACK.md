@@ -6,7 +6,7 @@ Prizes: Grand $2,500 · Second $1,500 · Weird Uncle $1,000.
 
 ## Form fields (ready to paste)
 - **Code link:** https://github.com/arinze116/the-tenant
-- **Demo link:** <Sprite URL once deployed> + video link below
+- **Demo link:** <Sprite URL once deployed> + video: `docs/demo/the-tenant-demo.mp4` (33s local cut, frame-verified 2026-11-28; re-record on the Sprite after deploy for the final version)
 - **Description:** The Tenant is a personal agent that lives on a Fly Sprite and has to earn the rent on its own computer. It wakes, checks its rent ledger (Free-plan compute cost vs value found), hunts hackathons and bounties through the Apify Sprites connector, remembers every find and every correction it is taught through the Pinecone Sprites connector, files one ranked brief on its dashboard, and goes back to sleep. No API keys live on the Sprite: both services run through the Sprites connector gateway.
 - **Agent used:** Muse
 
